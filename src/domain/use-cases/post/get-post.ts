@@ -13,4 +13,7 @@ export class GetPost implements GetPostUseCase {
     async getPost(post_id: string, user_id: string) {
         return await this.postRepository.getPost(post_id, user_id);
     }
+    async getPostBySlug(slug: string, user_id: string) {
+        return await this.postRepository.getPostBySlug(slug, user_id);
+    }
 }

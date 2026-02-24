@@ -106,11 +106,11 @@ export class PostRepositoryImplementation implements PostRepository {
             if (!post) {
                 return 'P2005';
             }
-            
+
             if (post.likes.some(id => id.toString() === user_id)) {
                 return 'P2006';
             }
-            
+
             post.likes.push(new Types.ObjectId(user_id));
             return await post.save();
         } catch (error: any) {
@@ -126,7 +126,7 @@ export class PostRepositoryImplementation implements PostRepository {
 
             const post = await PostModel.findById(post_id);
             if (!post) {
-                return 'P2005'; 
+                return 'P2005';
             }
 
             if (user.savedPosts.some(id => id.toString() === post_id)) {
@@ -163,7 +163,7 @@ export class PostRepositoryImplementation implements PostRepository {
             if (!existingPost) {
                 return { error: "Post not found" };
             }
-            
+
             if (existingPost.author.toString() !== post.author.toString()) {
                 return 'P2005';
             }
@@ -173,7 +173,7 @@ export class PostRepositoryImplementation implements PostRepository {
                 content: post.content,
                 tags: post.tags
             });
-        } catch (error:any) {
+        } catch (error: any) {
             return error.code;
         }
     }
@@ -182,6 +182,7 @@ export class PostRepositoryImplementation implements PostRepository {
             console.log(post);
             return await PostModel.create({
                 title: post.title,
+                slug: post.slug,
                 content: post.content,
                 imagePreview: post.imagePreview,
                 author: post.author,
@@ -189,7 +190,7 @@ export class PostRepositoryImplementation implements PostRepository {
                 comments: [],
                 tags: post.tags
             });
-        } catch (error:any) {
+        } catch (error: any) {
             return error.code;
         }
     }
@@ -211,16 +212,29 @@ export class PostRepositoryImplementation implements PostRepository {
             // });
 
             return post;
-        } catch (error:any) {
+        } catch (error: any) {
             return error.code;
         }
     }
+
+    async getPostBySlug(slug: string, user_id: string) {
+        try {
+            const post = await PostModel.findOne({ slug }).populate('author', 'name image');
+            if (!post) {
+                return 'P2005';
+            }
+            return post;
+        } catch (error: any) {
+            return error.code;
+        }
+    }
+
     async deletePost(post_id: string) {
         try {
             return await PostModel.findByIdAndUpdate(post_id, {
                 deleted: true
             });
-        } catch (error:any) {
+        } catch (error: any) {
             return error.code;
         }
     }
@@ -248,8 +262,8 @@ export class PostRepositoryImplementation implements PostRepository {
             }
 
             return await PostModel.find(searchCriteria)
-                            .populate('author', 'name image')
-                            .sort({ createdAt: -1 });
+                .populate('author', 'name image')
+                .sort({ createdAt: -1 });
 
         } catch (error: any) {
             return error.code;

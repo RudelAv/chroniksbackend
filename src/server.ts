@@ -15,8 +15,7 @@ server.use((req, res, next) => {
     "GET, POST, PUT, DELETE, PATCH, OPTIONS"
   );
   console.log(
-    `[\x1b[36mLOGGER\x1b[0m][${new Date().toISOString()}] \x1b[31m${
-      res.statusCode
+    `[\x1b[36mLOGGER\x1b[0m][${new Date().toISOString()}] \x1b[31m${res.statusCode
     }\x1b[0m \x1b[32m${req.method}\x1b[0m \x1b[33m${req.url}\x1b[0m`
   );
   next();

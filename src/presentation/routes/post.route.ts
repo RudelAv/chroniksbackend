@@ -19,6 +19,7 @@ import { DislikePostUseCase } from '../../domain/interfaces/uses-cases/post/disl
 import { SearchPostsUseCase } from '../../domain/interfaces/uses-cases/post/search-posts';
 import { GetBestPostUseCase } from '../../domain/interfaces/uses-cases/post/get-best-post';
 import { GetAllPostByUserUseCase } from '../../domain/interfaces/uses-cases/post/get-all-post-by-user';
+import { generateSlug } from '../../domain/utils/generateSlug';
 
 
 
@@ -63,10 +64,10 @@ export default function PostRouter(
      */
     router.post('/', upload.fields([{ name: 'imagePreview', maxCount: 1 }]), authenticateToken, validate(CreatePostSchema), async (req, res) => {
         const user_id = req.body.userConnect.id;
-        
+
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
         const imagePreviewFile = files?.imagePreview || [];
-        
+
         let imageUrl = null;
         if (imagePreviewFile.length > 0) {
             try {
@@ -83,8 +84,11 @@ export default function PostRouter(
             }
         }
 
+        const slug = await generateSlug(req.body.title);
+
         const post = {
             title: req.body.title,
+            slug: slug,
             content: req.body.content,
             author: user_id,
             likes: [],
@@ -92,7 +96,7 @@ export default function PostRouter(
             tags: req.body.tags,
             imagePreview: imageUrl
         };
-        
+
         const result = await createPostUseCase.createPost(post as any);
         return parseError(result, res);
     });
@@ -119,7 +123,6 @@ export default function PostRouter(
      */
     router.get('/saved', authenticateToken, async (req: Request, res: Response) => {
         const user_id = req.body.userConnect.id;
-        console.log(user_id);
         const result = await savePostUseCase.getSavedPosts(user_id);
         return parseError(result, res);
     })
@@ -156,7 +159,7 @@ export default function PostRouter(
         const query = req.query.q as string || '';
         const tags = req.query.tags ? (req.query.tags as string).split(',') : undefined;
         const user_id = req.body.userConnect.id;
-        
+
         const result = await searchPostsUseCase.searchPosts(query, tags, user_id);
         return parseError(result, res);
     });
@@ -316,9 +319,42 @@ export default function PostRouter(
     router.get('/:id', authenticateToken, async (req, res) => {
         const post_id = req.params.id;
         const user_id = req.body.userConnect.id;
-        const result = await getPostUseCase.getPost(post_id, user_id);
+        const result = await getPostUseCase.getPost(post_id as string, user_id);
         return parseError(result, res);
     });
+
+    /**
+     * @swagger
+     * /api/v1/post/{slug}:
+     *   get:
+     *     summary: Get a post
+     *     description: Get a post
+     *     tags: ["Posts"]
+     *     parameters:
+     *       - slug:
+     *         in: path
+     *         description: The slug of the post to get
+     *         required: true
+     *         type: string
+     *     security:
+     *       - bearerAuth: []
+     *     responses:
+     *       200:
+     *         description: Post retrieved successfully
+     *       401:
+     *         description: Unauthorized
+     *       500:
+     *         description: Internal server error
+     *       400:
+     *         description: Bad request
+     */
+
+    router.get('/slug/:slug', authenticateToken, async (req, res) => {
+        const slug = req.params.slug;
+        const user_id = req.body.userConnect.id;
+        const result = await getPostUseCase.getPostBySlug(slug as string, user_id);
+        return parseError(result, res);
+    })
 
 
     /**

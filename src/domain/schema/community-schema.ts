@@ -61,7 +61,7 @@ export const JoinCommunitySchema = object({
  *               community:
  *                 type: string
 
- */ 
+ */
 export const LeaveCommunitySchema = object({
     params: object({
         community: z.string().min(3).max(255)

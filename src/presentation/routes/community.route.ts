@@ -17,6 +17,7 @@ import { CreatePostUseCase } from '../../domain/interfaces/uses-cases/community/
 import { CreatePostSchema } from '../../domain/schema/post-schema';
 import { CommunityEvent } from '../../domain/entities/Community';
 import { HasAdminAccessUseCase } from "../../domain/interfaces/uses-cases/community/has-admin-access";
+import { generateSlug } from '../../domain/utils/generateSlug';
 
 
 export default function CommunityRouter(
@@ -52,7 +53,7 @@ export default function CommunityRouter(
      *       500:
      *         description: Internal server error
      */
-    router.post('/', upload.fields([{name: 'image'}]),authenticateToken, validate(CreateCommunitySchema), async (req, res) => {
+    router.post('/', upload.fields([{ name: 'image' }]), authenticateToken, validate(CreateCommunitySchema), async (req, res) => {
         // const community = req.body;
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
         const image = files?.image || [];
@@ -60,7 +61,7 @@ export default function CommunityRouter(
         let imageUrl = null;
         if (image.length > 0) {
             try {
-            const timestamp = Math.round(Date.now() / 1000) + 3600;
+                const timestamp = Math.round(Date.now() / 1000) + 3600;
 
                 const result = await cloudinary.uploader.upload(image[0].path, {
                     resource_type: 'image',
@@ -74,8 +75,10 @@ export default function CommunityRouter(
                 return res.status(500).json({ error: error.message });
             }
         }
-        
-        const community = { ...req.body, image: imageUrl };
+
+        const slug = await generateSlug(req.body.name);
+
+        const community = { ...req.body, image: imageUrl, slug: slug };
         console.log("dans le router", community)
         const result = await createCommunityUseCase.createCommunity(community, req.body.userConnect.id);
         return parseError(result, res);
@@ -105,10 +108,10 @@ export default function CommunityRouter(
     router.post('/:communityId/post', upload.fields([{ name: 'imagePreview', maxCount: 1 }]), authenticateToken, validate(CreatePostSchema), async (req, res) => {
         const user_id = req.body.userConnect.id;
         const communityId = req.params.communityId;
-        
+
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
         const imagePreviewFile = files?.imagePreview || [];
-        
+
         let imageUrl = null;
         if (imagePreviewFile.length > 0) {
             try {
@@ -134,7 +137,7 @@ export default function CommunityRouter(
             tags: req.body.tags,
             imagePreview: imageUrl
         };
-        
+
         const result = await createPostUseCase.createPost(communityId, post as any);
         return parseError(result, res);
     });
@@ -159,7 +162,7 @@ export default function CommunityRouter(
      *         description: Internal server error
      */
     router.post('/:community/join', authenticateToken, validate(JoinCommunitySchema), async (req, res) => {
-        const {community} = req.params;
+        const { community } = req.params;
         const user = req.body.userConnect.id;
         const result = await joinCommunityUseCase.joinCommunity(community, user);
         return parseError(result, res);
@@ -182,7 +185,7 @@ export default function CommunityRouter(
      *       500:
      *         description: Internal server error
      */
-    router.get('/', authenticateToken, async(req, res) => {
+    router.get('/', authenticateToken, async (req, res) => {
         const result = await getCommunityUseCase.getCommunities();
         return parseError(result, res);
     });
@@ -212,7 +215,7 @@ export default function CommunityRouter(
      *       500:
      *         description: Internal server error
      */
-    router.post('/:community/event', upload.fields([{ name: 'flyer', maxCount: 1 }]), authenticateToken, async(req, res) => {
+    router.post('/:community/event', upload.fields([{ name: 'flyer', maxCount: 1 }]), authenticateToken, async (req, res) => {
         const event: CommunityEvent = {
             title: req.body.title,
             description: req.body.description,
@@ -244,7 +247,7 @@ export default function CommunityRouter(
                 console.error(error);
             }
         }
-        const result = await createEventUseCase.createEvent(req.params.community, {...event, image: flyerUrl} as CommunityEvent, req.body.userConnect.id);
+        const result = await createEventUseCase.createEvent(req.params.community, { ...event, image: flyerUrl } as CommunityEvent, req.body.userConnect.id);
         return parseError(result, res);
     })
 
@@ -276,7 +279,7 @@ export default function CommunityRouter(
      *       500:
      *         description: Internal server error
      */
-    router.post('/:community/event/:event/register', authenticateToken, async(req, res) => {
+    router.post('/:community/event/:event/register', authenticateToken, async (req, res) => {
         const result = await registerUnregisterEventUseCase.registerEvent(req.params.community, req.params.event, req.body.userConnect.id);
         return parseError(result, res);
     })
@@ -306,7 +309,7 @@ export default function CommunityRouter(
      *         description: Internal server error
      */
     router.get('/:community/posts', authenticateToken, async (req, res) => {
-        const {community} = req.params;
+        const { community } = req.params;
         console.log(community);
         const result = await getCommunityUseCase.getPostByCommunity(community);
         return parseError(result, res);
@@ -340,7 +343,7 @@ export default function CommunityRouter(
      *       500:
      *         description: Internal server error
      */
-    router.delete('/:community/event/:event/unregister', authenticateToken, async(req, res) => {
+    router.delete('/:community/event/:event/unregister', authenticateToken, async (req, res) => {
         const result = await registerUnregisterEventUseCase.unregisterEvent(req.params.community, req.params.event, req.body.userConnect.id);
         return parseError(result, res);
     })
@@ -369,7 +372,7 @@ export default function CommunityRouter(
      *         description: Internal server error
      */
     router.get('/:community', authenticateToken, validate(GetCommunitySchema), async (req, res) => {
-        const {community} = req.params;
+        const { community } = req.params;
         console.log(community);
         const result = await getCommunityUseCase.getCommunityById(community);
         return parseError(result, res);
@@ -396,7 +399,7 @@ export default function CommunityRouter(
      *         description: Internal server error
      */
     router.delete('/:community', authenticateToken, validate(LeaveCommunitySchema), async (req, res) => {
-        const {community} = req.params;
+        const { community } = req.params;
         const user = req.body.userConnect.id;
         const result = await leaveCommunityUseCase.leaveCommunity(community, user);
         return parseError(result, res);

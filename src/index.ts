@@ -97,7 +97,7 @@ require('dotenv').config();
     );
 
     const historyMiddleware = HistoryRouter(
-       new GetUserHistory(new HistoryRepositoryImplementation())
+        new GetUserHistory(new HistoryRepositoryImplementation())
     );
 
     const communityMiddleware = CommunityRouter(
